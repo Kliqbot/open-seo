@@ -22,6 +22,8 @@
     "src/db/pg/schema.ts",
     // Standalone CLI/dev scripts, invoked via package.json scripts
     "scripts/**",
+    // Direct OpenAI preflight, invoked by .github/kliqbot/deploy.sh.
+    ".github/kliqbot/check-openai.mjs",
     // shadcn components are copied in whole; pages use only some exports
     "src/client/components/ui/**",
   ],
@@ -45,6 +47,8 @@
   // Disable Drizzle plugin - it tries to load drizzle/sqlite.config.ts which imports cloudflare:workers
   "drizzle": false,
   "ignoreDependencies": [
+    // Installed from the deployment adapter's own manifest and lockfile.
+    "@ai-sdk/openai",
     // Resolved on purpose through another package's dependency tree with
     // require.resolve(name, { paths }): the standalone build's portable
     // password hash via better-auth (vite.config.ts), and the legacy Docker

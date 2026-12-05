@@ -1,0 +1,44 @@
+name: Kliqbot OpenSEO validation
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate self-host build
+    if: github.repository == 'Kliqbot/open-seo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --dir .github/kliqbot/openai-sdk --ignore-workspace install --frozen-lockfile
+      - name: Validate direct OpenAI routing and reasoning effort
+        env:
+          OPENAI_REASONING_EFFORT: medium
+        run: |
+          node .github/kliqbot/prepare-openai-provider.mjs
+          node .github/kliqbot/mock-openai.mjs
+      - name: Build and type-check Cloudflare self-host
+        run: |
+          pnpm build:report-widgets
+          pnpm vite build --mode selfhost
+          grep -rq 'Direct OpenAI requests must use the official Responses endpoint' dist/server
+          pnpm types:check
+      - name: Test OpenSEO
+        run: pnpm test:ci
+      - name: Check deployment scripts
+        run: |
+          bash -n .github/kliqbot/sync-release.sh
+          bash -n .github/kliqbot/deploy.sh

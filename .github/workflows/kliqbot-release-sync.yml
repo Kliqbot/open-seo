@@ -1,0 +1,30 @@
+name: Kliqbot check for stable OpenSEO releases
+
+on:
+  schedule:
+    - cron: "23 13 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kliqbot-upstream-release
+  cancel-in-progress: false
+
+jobs:
+  open-update:
+    if: github.repository == 'Kliqbot/open-seo' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: kliqbot-upstream
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Find stable release and open an update PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM_SYNC_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN }}
+        run: bash .github/kliqbot/sync-release.sh
