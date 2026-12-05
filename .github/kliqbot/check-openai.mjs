@@ -20,6 +20,7 @@ const model = provider(modelId, {
   extraBody: { reasoning: { effort: "max" } },
 });
 
+/** @type {unknown} */
 let streamError;
 try {
   const result = streamText({
@@ -57,8 +58,15 @@ try {
   }
   console.log("Direct OpenAI streaming and tool calls passed.");
 } catch (error) {
-  const statusCode = streamError?.statusCode ?? error?.statusCode;
-  const status = Number.isInteger(statusCode) ? ` (HTTP ${statusCode})` : "";
+  const cause = streamError ?? error;
+  const statusCode =
+    typeof cause === "object" && cause !== null && "statusCode" in cause
+      ? cause.statusCode
+      : undefined;
+  const status =
+    typeof statusCode === "number" && Number.isInteger(statusCode)
+      ? ` (HTTP ${statusCode})`
+      : "";
   console.error(
     `::error::Direct OpenAI check failed${status}. Check API access, model availability, and quota.`,
   );

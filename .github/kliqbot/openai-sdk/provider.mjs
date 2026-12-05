@@ -1,10 +1,34 @@
+/** @typedef {import("@openrouter/ai-sdk-provider").LanguageModelV3} LanguageModel */
+/** @typedef {{ apiKey: string, baseURL: string, fetch: typeof fetch }} ClientOptions */
+/** @typedef {{ createOpenAI: (options: ClientOptions) => { responses: (modelId: string) => LanguageModel } }} ResponsesModule */
+
+/**
+ * @param {unknown} module
+ * @returns {module is ResponsesModule}
+ */
+function hasResponsesFactory(module) {
+  return (
+    typeof module === "object" &&
+    module !== null &&
+    "createOpenAI" in module &&
+    typeof module.createOpenAI === "function"
+  );
+}
+
+/**
+ * @param {{ apiKey: string, fetch?: typeof fetch }} options
+ * @param {string} reasoningEffort
+ * @returns {(modelId: string) => LanguageModel}
+ */
 export function createDirectOpenAI(options, reasoningEffort) {
   const send = options.fetch ?? globalThis.fetch;
+  /** @type {ClientOptions} */
   const settings = {
     apiKey: options.apiKey,
     baseURL: "https://api.openai.com/v1",
     fetch(input, init) {
-      if (new URL(input).href !== "https://api.openai.com/v1/responses") {
+      const url = input instanceof Request ? input.url : String(input);
+      if (new URL(url).href !== "https://api.openai.com/v1/responses") {
         throw new Error(
           "Direct OpenAI requests must use the official Responses endpoint",
         );
@@ -13,6 +37,7 @@ export function createDirectOpenAI(options, reasoningEffort) {
     },
   };
 
+  /** @param {Parameters<LanguageModel["doGenerate"]>[0]} params */
   function configure(params) {
     return {
       ...params,
@@ -29,10 +54,19 @@ export function createDirectOpenAI(options, reasoningEffort) {
   }
 
   return (modelId) => {
+    /** @type {Promise<LanguageModel> | undefined} */
     let pendingModel;
     function getModel() {
-      pendingModel ??= import("@ai-sdk/openai").then(({ createOpenAI }) =>
-        createOpenAI(settings).responses(modelId),
+      pendingModel ??= import("@ai-sdk/openai").then(
+        /** @param {unknown} module */
+        (module) => {
+          if (!hasResponsesFactory(module)) {
+            throw new Error(
+              "The deployment's OpenAI Responses provider is unavailable",
+            );
+          }
+          return module.createOpenAI(settings).responses(modelId);
+        },
       );
       return pendingModel;
     }
