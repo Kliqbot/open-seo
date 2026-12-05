@@ -20,14 +20,21 @@ the released tag, and merge update PRs with a merge commit to preserve ancestry.
 
 ## Doppler production config
 
-| Variable              | Value or source                                                              |
-| --------------------- | ---------------------------------------------------------------------------- |
-| CLOUDFLARE_ACCOUNT_ID | ID of the account that owns kliqbot.com                                      |
-| CLOUDFLARE_API_TOKEN  | Dedicated account token for the Alchemy self-host deploy and Wrangler backup |
-| ACCESS_ALLOWED_EMAILS | Comma-separated Cloudflare Access sign-in emails                             |
-| TREG_API_TOKEN        | API token from the Kliqbot Treg team                                         |
-| OPENROUTER_API_KEY    | OpenRouter API key for OpenSEO                                               |
-| OPENROUTER_MODEL      | google/gemini-3.5-flash                                                      |
+| Variable                | Value or source                                                              |
+| ----------------------- | ---------------------------------------------------------------------------- |
+| CLOUDFLARE_ACCOUNT_ID   | ID of the account that owns kliqbot.com                                      |
+| CLOUDFLARE_API_TOKEN    | Dedicated account token for the Alchemy self-host deploy and Wrangler backup |
+| ACCESS_ALLOWED_EMAILS   | Comma-separated Cloudflare Access sign-in emails                             |
+| TREG_API_TOKEN          | API token from the Kliqbot Treg team                                         |
+| OPENAI_API_KEY          | OpenAI project API key                                                       |
+| OPENAI_MODEL            | gpt-5.6-luna                                                                 |
+| OPENAI_REASONING_EFFORT | high                                                                         |
+
+The workflow forwards the OpenAI model and credential through OpenSEO's existing
+AI settings and prepares its installed client for the official OpenAI Chat
+Completions endpoint. The reasoning setting is applied on deployment. Luna
+supports none, low, medium, high, xhigh, and max. An unset setting defaults
+to high.
 
 The Cloudflare token needs Account Settings Read, Workers Scripts Write,
 Workers KV Storage Write, D1 Write, Workers R2 Storage Write, Workflows Write,
@@ -47,8 +54,9 @@ Backups stay in R2 until deliberately removed. Database restore requires a
 separate decision because it can discard writes. Test an export in a separate
 D1 database before a production restore.
 
-The deployment checks the Worker custom domain, reads the migrated D1 projects
+The approved deployment first checks direct OpenAI streaming and tool calls
+with synthetic input. It then checks the Worker custom domain, reads the migrated D1 projects
 table, and verifies that both public hostnames enforce the Access login. After
 signing in, open **/api/health** and look for status **ok** and the deployed
-version. Check one SEO lookup through Treg and one SAM prompt through Gemini to
+version. Check one SEO lookup through Treg and one SAM prompt through OpenAI to
 verify the provider credentials after the initial deployment or a rotation.

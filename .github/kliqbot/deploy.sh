@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-for name in CLOUDFLARE_API_TOKEN TREG_API_TOKEN OPENROUTER_API_KEY; do
+for name in CLOUDFLARE_API_TOKEN TREG_API_TOKEN OPENAI_API_KEY; do
   value="${!name:-}"
   if [[ -z "$value" || "$value" =~ [[:space:]] ]]; then
     printf '::error::Set a valid %s in Doppler kliqbot-openseo/prd.\n' "$name"
@@ -12,12 +12,15 @@ done
 unset value DATAFORSEO_API_KEY
 : "${CLOUDFLARE_ACCOUNT_ID:?Set CLOUDFLARE_ACCOUNT_ID in Doppler.}"
 : "${ACCESS_ALLOWED_EMAILS:?Set ACCESS_ALLOWED_EMAILS in Doppler.}"
-: "${OPENROUTER_MODEL:?Set OPENROUTER_MODEL in Doppler.}"
+: "${OPENAI_MODEL:?Set OPENAI_MODEL in Doppler.}"
 [[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[a-f0-9]{32}$ ]]
-[[ "$OPENROUTER_MODEL" =~ ^google/gemini-[a-z0-9.-]+$ ]]
+[[ "$OPENAI_MODEL" =~ ^[a-zA-Z0-9][a-zA-Z0-9._:-]*$ ]]
 [[ "$ACCESS_ALLOWED_EMAILS" =~ ^[A-Za-z0-9_.+@,%-]+$ ]]
+export OPENROUTER_API_KEY="$OPENAI_API_KEY"
+export OPENROUTER_MODEL="$OPENAI_MODEL"
+export OPENROUTER_BASE_URL=https://api.openai.com/v1
 export AUTH_MODE=cloudflare_access CUSTOM_DOMAIN=seo.kliqbot.com
-unset POLICY_AUD TEAM_DOMAIN OPENROUTER_BASE_URL DATABASE_PROVIDER
+unset POLICY_AUD TEAM_DOMAIN DATABASE_PROVIDER
 db=open-seo-db-selfhost
 worker=open-seo-selfhost
 bucket=open-seo-d1-backups
@@ -30,6 +33,9 @@ fi
 umask 077
 tmp=$(mktemp -d)
 trap 'rm -f -- .env.selfhost; rm -rf -- "$tmp"' EXIT
+
+node .github/kliqbot/prepare-openai-provider.mjs
+node .github/kliqbot/check-openai.mjs
 
 cf_get() {
   printf 'header = "Authorization: Bearer %s"\n' "$CLOUDFLARE_API_TOKEN" |
@@ -80,7 +86,8 @@ fi
   printf 'AUTH_MODE=%s\nCUSTOM_DOMAIN=%s\n' "$AUTH_MODE" "$CUSTOM_DOMAIN"
   printf 'ACCESS_ALLOWED_EMAILS=%s\n' "$ACCESS_ALLOWED_EMAILS"
   printf 'TREG_API_TOKEN=%s\n' "$TREG_API_TOKEN"
-  printf 'OPENROUTER_API_KEY=%s\nOPENROUTER_MODEL=%s\n' "$OPENROUTER_API_KEY" "$OPENROUTER_MODEL"
+  printf 'OPENROUTER_API_KEY=%s\nOPENROUTER_BASE_URL=%s\nOPENROUTER_MODEL=%s\n' \
+    "$OPENROUTER_API_KEY" "$OPENROUTER_BASE_URL" "$OPENROUTER_MODEL"
 } > .env.selfhost
 
 pnpm deploy:selfhost --yes
