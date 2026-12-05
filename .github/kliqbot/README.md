@@ -38,8 +38,9 @@ to high.
 
 The Cloudflare token needs Account Settings Read, Workers Scripts Write,
 Workers KV Storage Write, D1 Write, Workers R2 Storage Write, Workflows Write,
-Secrets Store Write, and Access Apps and Policies Write on the deployment
-account. Scope Zone Read and Workers Routes Write to kliqbot.com. Review
+Secrets Store Write, Access Apps and Policies Write, and
+Access: Organizations Read on the deployment account. Scope Zone Read and
+Workers Routes Write to kliqbot.com. Review
 OpenSEO's guide and the Alchemy SDK requirements when rotating the token.
 Cloudflare state stays in the account's Alchemy state store. Keep the same
 Cloudflare account, stage, and state on every release. The first deployment

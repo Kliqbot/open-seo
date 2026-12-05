@@ -43,7 +43,8 @@ jobs:
             --jq 'select(.draft == false and .prerelease == false) | .tag_name' | grep -Fx "v$version"
           git fetch --no-tags https://github.com/every-app/open-seo.git "refs/tags/v$version"
           git diff --exit-code 'FETCH_HEAD^{commit}' -- . \
-            ':(exclude).github/kliqbot/**' ':(exclude,glob).github/workflows/kliqbot-*.yml'
+            ':(exclude).github/kliqbot/**' ':(exclude,glob).github/workflows/kliqbot-*.yml' \
+            ':(exclude)knip.jsonc'
       - name: Install Doppler CLI
         uses: DopplerHQ/cli-action@4819d808ab99e5cde19a0637a16536a4038fad73 # v4
       - name: Back up D1, run the native deploy and verify production

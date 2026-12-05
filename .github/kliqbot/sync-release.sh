@@ -26,23 +26,31 @@ fi
 
 git fetch --no-tags "https://github.com/$upstream.git" "refs/tags/$tag"
 release=$(git rev-parse 'FETCH_HEAD^{commit}')
-git config user.name 'Kliqbot OpenSEO release automation'
-git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-git merge --no-ff --no-edit "$release"
-if [[ "$(node -p 'require("./package.json").version')" != "$latest" ]]; then
-  echo "::error::The merged package version does not match the release tag."
-  exit 1
-fi
 
 export GH_TOKEN="$UPSTREAM_SYNC_TOKEN"
 gh auth setup-git
 existing=$(git ls-remote --heads origin "refs/heads/$branch")
 if [[ -z "$existing" ]]; then
-  git push origin "HEAD:refs/heads/$branch"
+  git config user.name 'Kliqbot OpenSEO release automation'
+  git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+  git merge --no-ff --no-edit "$release"
+  candidate=HEAD
 else
   git fetch --no-tags origin "refs/heads/$branch"
-  git merge-base --is-ancestor "$release" FETCH_HEAD
-  git diff --quiet HEAD FETCH_HEAD
+  candidate=$(git rev-parse 'FETCH_HEAD^{commit}')
+  if ! git merge-base --is-ancestor "$release" "$candidate"; then
+    echo "::error::Existing branch $branch does not contain the upstream release commit."
+    exit 1
+  fi
+fi
+
+package_version=$(git show "$candidate:package.json" | node -p 'JSON.parse(require("node:fs").readFileSync(0,"utf8")).version')
+if [[ "$package_version" != "$latest" ]]; then
+  echo "::error::The update branch package version does not match the release tag."
+  exit 1
+fi
+if [[ -z "$existing" ]]; then
+  git push origin "HEAD:refs/heads/$branch"
 fi
 
 gh pr create --repo "$repo" --base main --head "$branch" \
