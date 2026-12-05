@@ -32,6 +32,7 @@ jobs:
         with:
           node-version: "24"
       - run: pnpm install --frozen-lockfile
+      - run: pnpm --dir .github/kliqbot/openai-sdk --ignore-workspace install --frozen-lockfile
       - name: Verify the source matches a published stable release
         env:
           GH_TOKEN: ${{ github.token }}

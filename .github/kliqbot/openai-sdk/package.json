@@ -1,0 +1,9 @@
+{
+  "name": "kliqbot-openai-provider",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@ai-sdk/openai": "3.0.147",
+    "zod": "4.6.7"
+  }
+}

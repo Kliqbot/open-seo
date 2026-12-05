@@ -23,17 +23,18 @@ jobs:
         with:
           node-version: "24"
       - run: pnpm install --frozen-lockfile
-      - name: Validate direct OpenAI request and streaming tool calls
+      - run: pnpm --dir .github/kliqbot/openai-sdk --ignore-workspace install --frozen-lockfile
+      - name: Validate direct OpenAI routing and reasoning effort
         env:
           OPENAI_REASONING_EFFORT: medium
         run: |
           node .github/kliqbot/prepare-openai-provider.mjs
-          node --import ./.github/kliqbot/mock-openai.mjs .github/kliqbot/check-openai.mjs
+          node .github/kliqbot/mock-openai.mjs
       - name: Build and type-check Cloudflare self-host
         run: |
           pnpm build:report-widgets
           pnpm vite build --mode selfhost
-          grep -rq 'Direct OpenAI requests must use the official Chat Completions endpoint' dist/server
+          grep -rq 'Direct OpenAI requests must use the official Responses endpoint' dist/server
           pnpm types:check
       - name: Test OpenSEO
         run: pnpm test:ci

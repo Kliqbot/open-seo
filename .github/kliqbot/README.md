@@ -31,8 +31,8 @@ the released tag, and merge update PRs with a merge commit to preserve ancestry.
 | OPENAI_REASONING_EFFORT | high                                                                         |
 
 The workflow forwards the OpenAI model and credential through OpenSEO's existing
-AI settings and prepares its installed client for the official OpenAI Chat
-Completions endpoint. The reasoning setting is applied on deployment. Luna
+AI settings and prepares its installed client for the official OpenAI Responses
+API. The reasoning setting is applied on deployment. Luna
 supports none, low, medium, high, xhigh, and max. An unset setting defaults
 to high.
 
