@@ -105,7 +105,9 @@ access_domain=$(cf_get 'access/organizations' | jq -er '.result.auth_domain')
 access_domain="${access_domain#https://}"
 for host in "$CUSTOM_DOMAIN" "$worker.$subdomain.workers.dev"; do
   for attempt in {1..18}; do
+    # Cloudflare Access sends the interactive login redirect to HTML clients.
     redirect=$(curl --silent --show-error --output /dev/null --max-time 10 \
+      --header 'Accept: text/html' \
       --write-out '%{http_code} %{redirect_url}' "https://$host/api/health" || true)
     if [[ "$redirect" =~ ^30[2378]\ https://"$access_domain"/cdn-cgi/access/login/ ]]; then
       printf 'Verified Access login at %s.\n' "$host"
