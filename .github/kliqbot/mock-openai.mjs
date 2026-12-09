@@ -10,10 +10,7 @@ const provider = createOpenRouter({
   baseURL: "https://api.openai.com/v1",
   async fetch(input, options) {
     captured.request = new Request(input, options);
-    return Response.json(
-      { error: { message: "Synthetic response" } },
-      { status: 400 },
-    );
+    return Response.redirect("https://example.invalid/", 307);
   },
 });
 
@@ -28,12 +25,13 @@ await assert.rejects(
     maxOutputTokens: 1024,
     maxRetries: 0,
   }),
+  /Direct OpenAI requests cannot follow redirects/,
 );
 
 const { request } = captured;
 assert.ok(request);
 assert.equal(request.url, "https://api.openai.com/v1/responses");
-assert.equal(request.redirect, "error");
+assert.equal(request.redirect, "manual");
 assert.equal(request.headers.get("authorization"), "Bearer synthetic-test-key");
 const body = z
   .looseObject({

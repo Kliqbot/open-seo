@@ -26,14 +26,19 @@ export function createDirectOpenAI(options, reasoningEffort) {
   const settings = {
     apiKey: options.apiKey,
     baseURL: "https://api.openai.com/v1",
-    fetch(input, init) {
+    async fetch(input, init) {
       const url = input instanceof Request ? input.url : String(input);
       if (new URL(url).href !== "https://api.openai.com/v1/responses") {
         throw new Error(
           "Direct OpenAI requests must use the official Responses endpoint",
         );
       }
-      return send(input, { ...init, redirect: "error" });
+      // Workers with older compatibility dates do not support redirect: "error".
+      const response = await send(input, { ...init, redirect: "manual" });
+      if ([301, 302, 303, 307, 308].includes(response.status)) {
+        throw new TypeError("Direct OpenAI requests cannot follow redirects");
+      }
+      return response;
     },
   };
 
