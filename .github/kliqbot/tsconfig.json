@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.json",
+  "include": ["**/*.mjs"],
+  "exclude": ["**/node_modules/**"],
+  "compilerOptions": {
+    "checkJs": true,
+    "types": ["node"]
+  }
+}

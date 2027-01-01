@@ -1,4 +1,4 @@
-/** @typedef {import("@openrouter/ai-sdk-provider").LanguageModelV3} LanguageModel */
+/** @typedef {import("@openrouter/ai-sdk-provider").LanguageModelV4} LanguageModel */
 /** @typedef {{ apiKey: string, baseURL: string, fetch: typeof fetch }} ClientOptions */
 /** @typedef {{ createOpenAI: (options: ClientOptions) => { responses: (modelId: string) => LanguageModel } }} ResponsesModule */
 
@@ -18,7 +18,7 @@ function hasResponsesFactory(module) {
 /**
  * @param {{ apiKey: string, fetch?: typeof fetch }} options
  * @param {string} reasoningEffort
- * @returns {(modelId: string) => LanguageModel}
+ * @returns {((modelId: string) => LanguageModel) & { chat: (modelId: string) => LanguageModel }}
  */
 export function createDirectOpenAI(options, reasoningEffort) {
   const send = options.fetch ?? globalThis.fetch;
@@ -58,7 +58,11 @@ export function createDirectOpenAI(options, reasoningEffort) {
     };
   }
 
-  return (modelId) => {
+  /**
+   * @param {string} modelId
+   * @returns {LanguageModel}
+   */
+  function createModel(modelId) {
     /** @type {Promise<LanguageModel> | undefined} */
     let pendingModel;
     function getModel() {
@@ -77,7 +81,7 @@ export function createDirectOpenAI(options, reasoningEffort) {
     }
 
     return {
-      specificationVersion: "v3",
+      specificationVersion: "v4",
       provider: "openai.responses",
       modelId,
       get supportedUrls() {
@@ -90,5 +94,8 @@ export function createDirectOpenAI(options, reasoningEffort) {
         return (await getModel()).doStream(configure(params));
       },
     };
-  };
+  }
+
+  // OpenSEO calls both provider(modelId) and provider.chat(modelId).
+  return Object.assign(createModel, { chat: createModel });
 }
