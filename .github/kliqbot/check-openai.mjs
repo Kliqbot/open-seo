@@ -15,7 +15,7 @@ const provider = createOpenRouter({
   apiKey,
   baseURL: "https://api.openai.com/v1",
 });
-const model = provider(modelId, {
+const model = provider.chat(modelId, {
   usage: { include: true },
   extraBody: { reasoning: { effort: "max" } },
 });
